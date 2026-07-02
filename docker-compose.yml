@@ -1,0 +1,73 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: fa-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: fa_root_pass
+      MYSQL_DATABASE: fa_management
+      MYSQL_USER: fa_user
+      MYSQL_PASSWORD: fa_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - fa_mysql_data:/var/lib/mysql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migration:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.migration
+    container_name: fa-migration
+    restart: no
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: fa_user
+      DB_PASSWORD: fa_pass
+      DB_NAME: fa_management
+      DB_TYPE: mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    container_name: fa-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - fa_uploads:/app/uploads
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: fa_user
+      DB_PASSWORD: fa_pass
+      DB_NAME: fa_management
+      UPLOAD_DIR: /app/uploads
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: fa-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  fa_mysql_data:
+  fa_uploads:

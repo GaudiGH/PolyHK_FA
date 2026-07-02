@@ -1,0 +1,25 @@
+ # Python
+ __pycache__/
+ *.py[cod]
+ *.db
+ 
+ # Node
+ node_modules/
+ dist/
+ 
+ # IDE
+ .DS_Store
+ .vscode/
+ .idea/
+ 
+ # Environment
+ .env
+ .venv/
+ venv/
+ 
+ # Uploads (local dev)
+ backend/uploads/
+ uploads/
+ 
+ # Test artifacts
+ test_upload.jpg
